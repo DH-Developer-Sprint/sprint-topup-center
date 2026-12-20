@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprint Official Top Up Center — One Shot</title>
+  <style>
+    :root {
+      --bg: #071326;
+      --card: #0d2140;
+      --accent: #007bff;
+      --accent-2: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(56, 189, 248, 0.25);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #102a54, var(--bg));
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h1, h2 { margin: 0 0 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    input, select { background: #071326; color: var(--text); flex: 1; min-width: 140px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #1e3a5f; }
+    .packages {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .pkg {
+      background: #071326;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .pkg.active { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .status { margin-top: 10px; font-size: 14px; color: var(--accent-2); white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h1 id="gameTitle">One Shot Top Up</h1>
+          <div class="muted">Sprint Official Top Up Center</div>
+        </div>
+        <select id="currencySelect" style="max-width: 120px;">
+          <option value="LKR">LKR (Rs.)</option>
+          <option value="USD">USD ($)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Player UID Lookup</h2>
+      <div class="row">
+        <input id="uidInput" placeholder="e.g. 10000000001" value="10000000001" />
+        <button id="findBtn" type="button">Find ID</button>
+      </div>
+      <div id="playerInfo" class="muted" style="margin-top: 8px;">Enter UID to verify player.</div>
+    </div>
+
+    <div class="card">
+      <h2>2. Select Package</h2>
+      <div id="packagesGrid" class="packages"></div>
+      <div class="row" style="margin-top: 12px;">
+        <input id="emailInput" type="email" placeholder="Receipt email (optional)" />
+        <button id="checkoutBtn" type="button">Create Order</button>
+      </div>
+      <div id="orderStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Promo Code / Master Key</h2>
+      <div class="muted">
+        Public codes: 1 claim per UID, max 20 total claims. Master keys grant 1000 Gems via backend verification.
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <input id="codeInput" placeholder="Enter social code or master key" />
+        <button id="redeemBtn" class="secondary" type="button">Redeem / Random</button>
+      </div>
+      <div id="redeemStatus" class="status"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, addDoc, collection, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDbIsvlB82XunWWczPo5KsMwEltY9QYPQQ",
+      authDomain: "sprint-topup-hub.firebaseapp.com",
+      projectId: "sprint-topup-hub",
+      storageBucket: "sprint-topup-hub.firebasestorage.app",
+      messagingSenderId: "987118025010",
+      appId: "1:987118025010:web:01344029e94cc2ed097f2b"
+    };
+
+    // Optional: set this once you deploy a Cloud Function / backend endpoint for atomic code redemption & Genie links
+    const BACKEND_REDEEM_URL = "";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let gameData = null;
+    let selectedPkg = null;
+    let verifiedPlayer = null;
+
+    const currencySelect = document.getElementById("currencySelect");
+    const uidInput = document.getElementById("uidInput");
+    const playerInfo = document.getElementById("playerInfo");
+    const packagesGrid = document.getElementById("packagesGrid");
+    const orderStatus = document.getElementById("orderStatus");
+    const redeemStatus = document.getElementById("redeemStatus");
+
+    function formatPrice(pkg) {
+      if (currencySelect.value === "USD") {
+        return `$${Number(pkg.priceUsd || 0).toFixed(2)}`;
+      }
+      return `Rs. ${Number(pkg.priceLkr || 0)}`;
+    }
+
+    function renderPackages() {
+      packagesGrid.innerHTML = "";
+      const list = Array.isArray(gameData?.packages) ? gameData.packages : [];
+      list.forEach((pkg, idx) => {
+        const div = document.createElement("div");
+        div.className = "pkg" + (selectedPkg?.id === pkg.id ? " active" : "");
+        div.innerHTML = `<strong>${pkg.label}</strong><div class="muted">${formatPrice(pkg)}</div>`;
+        div.onclick = () => {
+          selectedPkg = pkg;
+          renderPackages();
+        };
+        if (idx === 0 && !selectedPkg) selectedPkg = pkg;
+        packagesGrid.appendChild(div);
+      });
+    }
+
+    async function loadGame() {
+      const snap = await getDoc(doc(db, "games", "one-shot"));
+      if (snap.exists()) {
+        gameData = snap.data();
+        document.getElementById("gameTitle").textContent = `${gameData.name || "One Shot"} Top Up`;
+        renderPackages();
+      }
+    }
+
+    document.getElementById("findBtn").onclick = async () => {
+      const uid = uidInput.value.trim();
+      if (!uid) return;
+      const snap = await getDoc(doc(db, "players", uid));
+      if (!snap.exists()) {
+        verifiedPlayer = null;
+        playerInfo.textContent = "Player UID not found.";
+        return;
+      }
+      verifiedPlayer = { uid, ...snap.data() };
+      playerInfo.textContent =
+        `Found: ${verifiedPlayer.username || "Player"} | Gems: ${verifiedPlayer.gems ?? 0} | SP Coins: ${verifiedPlayer.spCoins ?? 0}`;
+    };
+
+    document.getElementById("checkoutBtn").onclick = async () => {
+      const uid = uidInput.value.trim();
+      if (!uid || !selectedPkg) {
+        orderStatus.textContent = "Enter UID and select a package first.";
+        return;
+      }
+      const orderRef = await addDoc(collection(db, "orders"), {
+        uid,
+        gameId: "one-shot",
+        packageId: selectedPkg.id,
+        label: selectedPkg.label,
+        currency: currencySelect.value,
+        amount: currencySelect.value === "USD" ? selectedPkg.priceUsd : selectedPkg.priceLkr,
+        email: document.getElementById("emailInput").value.trim(),
+        provider: "dialog_pay_business_genie",
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      orderStatus.textContent =
+        `Order created: ${orderRef.id}\nNext: Redirect player to your Dialog Pay Business (Genie) payment link and mark paid only via webhook/backend.`;
+    };
+
+    document.getElementById("redeemBtn").onclick = async () => {
+      const uid = uidInput.value.trim();
+      const code = document.getElementById("codeInput").value.trim();
+      if (!uid || !code) {
+        redeemStatus.textContent = "Enter both UID and code.";
+        return;
+      }
+      if (!BACKEND_REDEEM_URL) {
+        redeemStatus.textContent =
+          "Backend verification not connected yet. For security, enforce the 20-claim cap, 1-per-UID limit, and 1000-Gem master key on a server/Cloud Function—not in public HTML.";
+        return;
+      }
+      const res = await fetch(BACKEND_REDEEM_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid, code })
+      });
+      const data = await res.json();
+      redeemStatus.textContent = data.message || JSON.stringify(data);
+    };
+
+    currencySelect.onchange = renderPackages;
+    loadGame();
+  </script>
+</body>
+</html>
