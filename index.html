@@ -3,118 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sprint Official Top Up Center — One Shot</title>
+  <title>Sprint Official Top Up Center</title>
   <style>
     :root {
-      --bg: #071326;
-      --card: #0d2140;
-      --accent: #007bff;
-      --accent-2: #38bdf8;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #050f21;
+      --panel: #0a1b36;
+      --panel-2: #0f274d;
+      --blue: #007bff;
+      --cyan: #38bdf8;
+      --text: #eef6ff;
+      --muted: #93b0d1;
       --border: rgba(56, 189, 248, 0.25);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
       margin: 0;
-      background: radial-gradient(circle at top, #102a54, var(--bg));
+      background: radial-gradient(circle at top, #0d2852, var(--bg));
       color: var(--text);
-      padding: 16px;
+      min-height: 100vh;
     }
-    .wrap { max-width: 680px; margin: 0 auto; }
-    .card {
-      background: var(--card);
+
+    /* Loading Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: linear-gradient(180deg, rgba(5,15,33,0.88), rgba(4,12,26,0.96)), url("loading-bg.jpg") center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; }
+    .loader-stage {
+      width: min(92vw, 640px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: rgba(7, 22, 46, 0.72);
+      overflow: hidden;
     }
-    h1, h2 { margin: 0 0 10px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input, select, button {
+    .brand-fade {
+      position: absolute;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      text-align: center;
+    }
+    .brand-fade.show { opacity: 1; }
+    .dh-bottom { bottom: 18px; font-size: 16px; color: var(--cyan); }
+    .sprint-mid { font-size: 38px; color: #fff; text-shadow: 0 0 24px rgba(0,123,255,0.8); }
+    .oneshot-mid { font-size: 34px; color: var(--cyan); text-shadow: 0 0 24px rgba(56,189,248,0.75); }
+    .bar-wrap {
+      width: min(92vw, 640px);
+      margin-top: 14px;
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      transition: width 0.25s ease;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Top Bar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(6, 18, 39, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      font-size: 14px;
-    }
-    input, select { background: #071326; color: var(--text); flex: 1; min-width: 140px; }
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
+      padding: 8px 11px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    button.secondary { background: #1e3a5f; }
-    .packages {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+    .icon-btn.active { background: var(--blue); border-color: var(--cyan); }
+    select, input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
     }
-    .pkg {
-      background: #071326;
+
+    /* Layout with Sidebars */
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 230px;
+      gap: 14px;
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 14px 32px;
+    }
+    aside, .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    aside h3, .card h2, .card h3 { margin: 0 0 10px; }
+    .side-link {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .side-link:hover, .side-link.active {
+      background: var(--panel-2);
+      border-color: var(--border);
+      color: var(--cyan);
+    }
+
+    /* Banners */
+    .banner-box {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(120deg, rgba(0,123,255,0.28), rgba(7,22,46,0.92)), url("lobby.jpg") center/cover no-repeat;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .banner-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(5,15,33,0.75);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .notice-box {
+      background: rgba(0, 123, 255, 0.12);
+      border: 1px dashed var(--cyan);
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .game-card {
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
       cursor: pointer;
     }
-    .pkg.active { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
+    .game-card.selected { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    .pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .pkg {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .pkg.active { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    .pay-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+    .pay-opt {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .pay-opt.active { border-color: var(--cyan); background: var(--panel-2); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.alt { background: var(--panel-2); border: 1px solid var(--border); }
     .muted { color: var(--muted); font-size: 13px; }
-    .status { margin-top: 10px; font-size: 14px; color: var(--accent-2); white-space: pre-wrap; }
+    .status { margin-top: 10px; font-size: 13px; color: var(--cyan); white-space: pre-wrap; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      aside.drawer-closed { display: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <div class="row" style="justify-content: space-between;">
-        <div>
-          <h1 id="gameTitle">One Shot Top Up</h1>
-          <div class="muted">Sprint Official Top Up Center</div>
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="loader-stage">
+      <div id="stepDh" class="brand-fade dh-bottom">DH Developer</div>
+      <div id="stepSprint" class="brand-fade sprint-mid">SPRINT</div>
+      <div id="stepOneshot" class="brand-fade oneshot-mid">
+        <img src="oneshot.jpg" alt="One Shot" style="max-height:72px;border-radius:10px;display:block;margin:0 auto 6px;" onerror="this.style.display='none'" />
+        ONE SHOT
+      </div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-track"><div id="barFill" class="bar-fill"></div></div>
+      <div class="bar-meta">
+        <span id="loaderText">Initializing Sprint Hub...</span>
+        <button id="skipLoaderBtn" class="icon-btn" type="button" style="padding:3px 9px;font-size:11px;">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Icons -->
+  <header>
+    <div class="top-left">
+      <button id="toggleLeftBtn" class="icon-btn" type="button">☰ Menu</button>
+      <strong>Sprint Top Up</strong>
+    </div>
+    <div class="top-right">
+      <button class="icon-btn" type="button" onclick="showSection('gamesSec')">🎮 Games</button>
+      <button class="icon-btn" type="button" onclick="showSection('rewardsSec')">🎁 Codes</button>
+      <select id="currencySelect">
+        <option value="LKR">LKR (Rs.)</option>
+        <option value="USD">USD ($)</option>
+      </select>
+      <button id="toggleRightBtn" class="icon-btn" type="button">⚡ Hub</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside id="leftSidebar">
+      <h3>Navigation</h3>
+      <button class="side-link active" data-target="gamesSec" onclick="showSection('gamesSec', this)">Games Hub</button>
+      <button class="side-link" data-target="topupSec" onclick="showSection('topupSec', this)">UID & Top-Up</button>
+      <button class="side-link" data-target="rewardsSec" onclick="showSection('rewardsSec', this)">Random / Promo Code</button>
+      <button class="side-link" data-target="aboutSec" onclick="showSection('aboutSec', this)">Description & Founder</button>
+      <hr style="border-color:var(--border);margin:12px 0;" />
+      <div class="muted">Theme: Blue Edition</div>
+      <div class="muted">Rate: 2 FF 💎 = 1 OS Gem</div>
+    </aside>
+
+    <!-- Center Content -->
+    <main>
+      <section class="banner-box">
+        <div class="pill">OFFICIAL SPRINT PORTAL</div>
+        <h1 style="margin:8px 0 6px;">Sprint Official Top Up Center</h1>
+        <div class="muted" style="color:#dbeafe;">
+          Pick a game, enter your UID &amp; email, choose Gems / Row Pass / VIP, and check out securely.
         </div>
-        <select id="currencySelect" style="max-width: 120px;">
-          <option value="LKR">LKR (Rs.)</option>
-          <option value="USD">USD ($)</option>
-        </select>
-      </div>
-    </div>
+        <div class="banner-pills">
+          <span class="pill">Banner 1: One Shot Blue Season</span>
+          <span class="pill">Banner 2: Drop Zone &amp; Squad Arena</span>
+          <span class="pill">Banner 3: Row Pass Premium &amp; Plus</span>
+        </div>
+      </section>
 
-    <div class="card">
-      <h2>1. Player UID Lookup</h2>
-      <div class="row">
-        <input id="uidInput" placeholder="e.g. 10000000001" value="10000000001" />
-        <button id="findBtn" type="button">Find ID</button>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Notice Board</h3>
+          <div class="notice-box">Under Development</div>
+        </div>
+        <div class="card" id="aboutSec">
+          <h3>Description &amp; Founder</h3>
+          <div class="muted">
+            One Shot features 22 characters, 16 pets, 200+ emotes, 500+ bundles/items, DZ (80P), and SA (4v4/8v8).
+          </div>
+          <div style="margin-top:8px;font-size:13px;"><strong>Founder:</strong> L.H.D Heshan (DH Developer)</div>
+        </div>
       </div>
-      <div id="playerInfo" class="muted" style="margin-top: 8px;">Enter UID to verify player.</div>
-    </div>
 
-    <div class="card">
-      <h2>2. Select Package</h2>
-      <div id="packagesGrid" class="packages"></div>
-      <div class="row" style="margin-top: 12px;">
-        <input id="emailInput" type="email" placeholder="Receipt email (optional)" />
-        <button id="checkoutBtn" type="button">Create Order</button>
-      </div>
-      <div id="orderStatus" class="status"></div>
-    </div>
+      <!-- Games Hub -->
+      <section id="gamesSec" class="card" style="margin-bottom:14px;">
+        <h2>All Games</h2>
+        <div id="gamesGrid" class="games-grid"></div>
+      </section>
 
-    <div class="card">
-      <h2>3. Promo Code / Master Key</h2>
-      <div class="muted">
-        Public codes: 1 claim per UID, max 20 total claims. Master keys grant 1000 Gems via backend verification.
-      </div>
-      <div class="row" style="margin-top: 10px;">
-        <input id="codeInput" placeholder="Enter social code or master key" />
-        <button id="redeemBtn" class="secondary" type="button">Redeem / Random</button>
-      </div>
-      <div id="redeemStatus" class="status"></div>
-    </div>
+      <!-- UID Lookup + Packages + Payment -->
+      <section id="topupSec" class="card" style="margin-bottom:14px;">
+        <h2 id="selectedGameHeading">Game Top-Up</h2>
+        <div class="row">
+          <input id="uidInput" placeholder="Enter User ID (e.g. 10000000001)" value="10000000001" />
+          <input id="emailInput" type="email" placeholder="Enter Email for receipt" />
+          <button id="findBtn" class="btn" type="button">Find ID</button>
+        </div>
+        <div id="playerBox" class="muted" style="margin-top:8px;">Enter UID and email, then tap Find ID.</div>
+
+        <h3 style="margin-top:16px;">Top-Up Packages</h3>
+        <div id="packagesGrid" class="pkg-grid"></div>
+
+        <h3 style="margin-top:16px;">Payment Methods</h3>
+        <div id="paymentGrid" class="pay-list">
+          <div class="pay-opt active" data-pay="dialog_pay_business_genie">Dialog Pay Business (Genie)</div>
+          <div class="pay-opt" data-pay="visa_debit_card">Visa / Debit Card</div>
+          <div class="pay-opt" data-pay="bank_settlement">Bank Transfer / Settlement</div>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button id="createOrderBtn" class="btn" type="button">Create Order</button>
+        </div>
+        <div id="orderStatus" class="status"></div>
+      </section>
+
+      <!-- Random / Promo Code Box -->
+      <section id="rewardsSec" class="card">
+        <h2>Random / Promo Code Box</h2>
+        <div class="muted">
+          Social codes: 1 claim per UID, up to 20 total claims. Master key (1000 Gems repeatable) requires backend verification.
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <input id="codeInput" placeholder="Enter code (e.g. ONESHOT20)" />
+          <button id="randomCodeBtn" class="btn alt" type="button">Random Code</button>
+          <button id="redeemBtn" class="btn" type="button">Redeem</button>
+        </div>
+        <div id="redeemStatus" class="status"></div>
+      </section>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside id="rightSidebar">
+      <h3>Quick Status</h3>
+      <div class="muted" style="margin-bottom:8px;">Project: sprint-topup-hub</div>
+      <div class="muted" style="margin-bottom:8px;">Rules: Locked (No Test Mode)</div>
+      <div class="muted" style="margin-bottom:12px;">Orders: Pending until verified</div>
+      <button class="side-link" onclick="showSection('topupSec')">Jump to UID Lookup</button>
+      <button class="side-link" onclick="showSection('rewardsSec')">Open Promo Box</button>
+    </aside>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, doc, getDoc, addDoc, collection, serverTimestamp
+      getFirestore, collection, getDocs, doc, getDoc, addDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -126,34 +383,90 @@
       appId: "1:987118025010:web:01344029e94cc2ed097f2b"
     };
 
-    // Optional: set this once you deploy a Cloud Function / backend endpoint for atomic code redemption & Genie links
+    // Set once you deploy a backend/Cloud Function for atomic promo & 1000-Gem master key redemption
     const BACKEND_REDEEM_URL = "";
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    let gameData = null;
+    let gamesList = [];
+    let activeGame = null;
     let selectedPkg = null;
-    let verifiedPlayer = null;
+    let selectedPay = "dialog_pay_business_genie";
 
+    // Loading Sequence: DH Developer -> Sprint -> One Shot
+    const loader = document.getElementById("loader");
+    const barFill = document.getElementById("barFill");
+    const loaderText = document.getElementById("loaderText");
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let loaderDone = false;
+
+    async function runLoader() {
+      const dh = document.getElementById("stepDh");
+      const sp = document.getElementById("stepSprint");
+      const os = document.getElementById("stepOneshot");
+
+      dh.classList.add("show");
+      barFill.style.width = "30%";
+      loaderText.textContent = "DH Developer";
+      await wait(900);
+      if (loaderDone) return;
+      dh.classList.remove("show");
+      await wait(250);
+
+      sp.classList.add("show");
+      barFill.style.width = "65%";
+      loaderText.textContent = "Sprint";
+      await wait(900);
+      if (loaderDone) return;
+      sp.classList.remove("show");
+      await wait(250);
+
+      os.classList.add("show");
+      barFill.style.width = "100%";
+      loaderText.textContent = "One Shot";
+      await wait(950);
+      finishLoader();
+    }
+
+    function finishLoader() {
+      if (loaderDone) return;
+      loaderDone = true;
+      loader.classList.add("hide");
+    }
+    document.getElementById("skipLoaderBtn").onclick = finishLoader;
+    runLoader();
+
+    // Sidebars & Navigation
+    document.getElementById("toggleLeftBtn").onclick = () =>
+      document.getElementById("leftSidebar").classList.toggle("drawer-closed");
+    document.getElementById("toggleRightBtn").onclick = () =>
+      document.getElementById("rightSidebar").classList.toggle("drawer-closed");
+
+    window.showSection = (id, btn = null) => {
+      document.querySelectorAll(".side-link").forEach((el) => el.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    // Currency & Packages
     const currencySelect = document.getElementById("currencySelect");
-    const uidInput = document.getElementById("uidInput");
-    const playerInfo = document.getElementById("playerInfo");
-    const packagesGrid = document.getElementById("packagesGrid");
-    const orderStatus = document.getElementById("orderStatus");
-    const redeemStatus = document.getElementById("redeemStatus");
-
     function formatPrice(pkg) {
-      if (currencySelect.value === "USD") {
-        return `$${Number(pkg.priceUsd || 0).toFixed(2)}`;
-      }
+      if (currencySelect.value === "USD") return `$${Number(pkg.priceUsd || 0).toFixed(2)}`;
       return `Rs. ${Number(pkg.priceLkr || 0)}`;
     }
 
     function renderPackages() {
-      packagesGrid.innerHTML = "";
-      const list = Array.isArray(gameData?.packages) ? gameData.packages : [];
-      list.forEach((pkg, idx) => {
+      const grid = document.getElementById("packagesGrid");
+      grid.innerHTML = "";
+      const pkgs = Array.isArray(activeGame?.packages) ? activeGame.packages : [];
+      if (!pkgs.length) {
+        grid.innerHTML = `<div class="muted">No packages found for this game.</div>`;
+        return;
+      }
+      if (!selectedPkg || !pkgs.some((p) => p.id === selectedPkg.id)) selectedPkg = pkgs[0];
+
+      pkgs.forEach((pkg) => {
         const div = document.createElement("div");
         div.className = "pkg" + (selectedPkg?.id === pkg.id ? " active" : "");
         div.innerHTML = `<strong>${pkg.label}</strong><div class="muted">${formatPrice(pkg)}</div>`;
@@ -161,66 +474,117 @@
           selectedPkg = pkg;
           renderPackages();
         };
-        if (idx === 0 && !selectedPkg) selectedPkg = pkg;
-        packagesGrid.appendChild(div);
+        grid.appendChild(div);
       });
     }
 
-    async function loadGame() {
-      const snap = await getDoc(doc(db, "games", "one-shot"));
-      if (snap.exists()) {
-        gameData = snap.data();
-        document.getElementById("gameTitle").textContent = `${gameData.name || "One Shot"} Top Up`;
-        renderPackages();
-      }
+    function renderGames() {
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = "";
+      gamesList.forEach((g) => {
+        const div = document.createElement("div");
+        div.className = "game-card" + (activeGame?.id === g.id ? " selected" : "");
+        div.innerHTML = `<strong>${g.name || g.id}</strong><div class="muted">${g.currency || "Gems"} • ${g.secondaryCurrency || "SP Coins"}</div>`;
+        div.onclick = () => {
+          activeGame = g;
+          selectedPkg = null;
+          document.getElementById("selectedGameHeading").textContent = `${g.name || g.id} Top-Up`;
+          renderGames();
+          renderPackages();
+          showSection("topupSec");
+        };
+        grid.appendChild(div);
+      });
     }
 
+    async function loadGames() {
+      const snap = await getDocs(collection(db, "games"));
+      gamesList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (!gamesList.length) {
+        gamesList = [{ id: "one-shot", name: "One Shot", currency: "Gems", secondaryCurrency: "SP Coins", packages: [] }];
+      }
+      activeGame = gamesList.find((g) => g.id === "one-shot") || gamesList[0];
+      document.getElementById("selectedGameHeading").textContent = `${activeGame.name || activeGame.id} Top-Up`;
+      renderGames();
+      renderPackages();
+    }
+
+    // Payment Selection
+    document.querySelectorAll(".pay-opt").forEach((opt) => {
+      opt.onclick = () => {
+        document.querySelectorAll(".pay-opt").forEach((o) => o.classList.remove("active"));
+        opt.classList.add("active");
+        selectedPay = opt.dataset.pay;
+      };
+    });
+
+    // UID + Email Lookup
     document.getElementById("findBtn").onclick = async () => {
-      const uid = uidInput.value.trim();
+      const uid = document.getElementById("uidInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim();
+      const box = document.getElementById("playerBox");
       if (!uid) return;
       const snap = await getDoc(doc(db, "players", uid));
       if (!snap.exists()) {
-        verifiedPlayer = null;
-        playerInfo.textContent = "Player UID not found.";
+        box.textContent = "UID not found in Firestore.";
         return;
       }
-      verifiedPlayer = { uid, ...snap.data() };
-      playerInfo.textContent =
-        `Found: ${verifiedPlayer.username || "Player"} | Gems: ${verifiedPlayer.gems ?? 0} | SP Coins: ${verifiedPlayer.spCoins ?? 0}`;
+      const p = snap.data();
+      box.textContent =
+        `Username: ${p.username || "Player"} | Gems: ${p.gems ?? 0} | SP Coins: ${p.spCoins ?? 0}${email ? ` | Email: ${email}` : ""}`;
     };
 
-    document.getElementById("checkoutBtn").onclick = async () => {
-      const uid = uidInput.value.trim();
-      if (!uid || !selectedPkg) {
-        orderStatus.textContent = "Enter UID and select a package first.";
+    // Create Pending Order
+    document.getElementById("createOrderBtn").onclick = async () => {
+      const uid = document.getElementById("uidInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim();
+      const status = document.getElementById("orderStatus");
+      if (!uid || !selectedPkg || !activeGame) {
+        status.textContent = "Select a game, enter UID, and pick a package.";
         return;
       }
-      const orderRef = await addDoc(collection(db, "orders"), {
+      const ref = await addDoc(collection(db, "orders"), {
         uid,
-        gameId: "one-shot",
+        email,
+        gameId: activeGame.id,
         packageId: selectedPkg.id,
         label: selectedPkg.label,
         currency: currencySelect.value,
         amount: currencySelect.value === "USD" ? selectedPkg.priceUsd : selectedPkg.priceLkr,
-        email: document.getElementById("emailInput").value.trim(),
-        provider: "dialog_pay_business_genie",
+        provider: selectedPay,
         status: "pending",
         createdAt: serverTimestamp()
       });
-      orderStatus.textContent =
-        `Order created: ${orderRef.id}\nNext: Redirect player to your Dialog Pay Business (Genie) payment link and mark paid only via webhook/backend.`;
+      status.textContent =
+        `Order created (${ref.id}) via ${selectedPay}.\nComplete Dialog Pay Business (Genie) checkout; gems credit after payment confirmation.`;
     };
 
+    // Random Code Picker (pulls active public code ID from Firestore if available)
+    document.getElementById("randomCodeBtn").onclick = async () => {
+      const codeInput = document.getElementById("codeInput");
+      const snap = await getDocs(collection(db, "promoCodes"));
+      const activeCodes = snap.docs
+        .filter((d) => d.data()?.active === true && d.data()?.isMaster !== true)
+        .map((d) => d.id);
+      if (!activeCodes.length) {
+        codeInput.value = "ONESHOT20";
+        return;
+      }
+      codeInput.value = activeCodes[Math.floor(Math.random() * activeCodes.length)];
+    };
+
+    // Backend-gated Redemption
     document.getElementById("redeemBtn").onclick = async () => {
-      const uid = uidInput.value.trim();
+      const uid = document.getElementById("uidInput").value.trim();
       const code = document.getElementById("codeInput").value.trim();
+      const status = document.getElementById("redeemStatus");
       if (!uid || !code) {
-        redeemStatus.textContent = "Enter both UID and code.";
+        status.textContent = "Enter UID and a code first.";
         return;
       }
       if (!BACKEND_REDEEM_URL) {
-        redeemStatus.textContent =
-          "Backend verification not connected yet. For security, enforce the 20-claim cap, 1-per-UID limit, and 1000-Gem master key on a server/Cloud Function—not in public HTML.";
+        status.textContent =
+          "Blocked client-side for security. Connect BACKEND_REDEEM_URL to enforce 1-per-UID, 20-claim caps, and 1000-Gem master keys.";
         return;
       }
       const res = await fetch(BACKEND_REDEEM_URL, {
@@ -229,11 +593,11 @@
         body: JSON.stringify({ uid, code })
       });
       const data = await res.json();
-      redeemStatus.textContent = data.message || JSON.stringify(data);
+      status.textContent = data.message || JSON.stringify(data);
     };
 
     currencySelect.onchange = renderPackages;
-    loadGame();
+    loadGames();
   </script>
 </body>
 </html>
